@@ -1,0 +1,349 @@
+{
+  "updatedAt": "2026-01-16T20:27:05.942Z",
+  "createdAt": "2026-01-16T06:55:23.741Z",
+  "id": "ZKjqQ-UqlADksWrr2BRZi",
+  "name": "Youtube Summary by Playlist",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "277274f9-9cfd-4937-8d30-fbfedf2d34a9",
+      "name": "When clicking \"Execute Workflow\"",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1840,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "playlistItem",
+        "operation": "getAll",
+        "playlistId": "your_playlist_id",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        32
+      ],
+      "id": "ae04806b-8110-4d05-9fc2-bcf43e9456b1",
+      "name": "Get many playlist items",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "C1SPGiI0PrF0ebsE",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "snippet.publishedAt"
+            }
+          ]
+        },
+        "options": {
+          "disableDotNotation": false
+        }
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        -1440,
+        32
+      ],
+      "id": "d34abdaf-fe8c-4c37-961c-2607ff7617cb",
+      "name": "Sort"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        32
+      ],
+      "id": "458dc89b-80a5-45e8-aff8-875c6504b33a",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "operation": "getTranscript",
+        "videoUrl": "=https://www.youtube.com/watch?v={{ $json.snippet.resourceId.videoId }}",
+        "text": true,
+        "mode": "native"
+      },
+      "type": "n8n-nodes-supadata.supadata",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        32
+      ],
+      "id": "bf44645d-6202-4163-ac5e-e3f12a24becc",
+      "name": "Get transcript",
+      "credentials": {
+        "supadataApi": {
+          "id": "g4NbTuF6TJXexaCJ",
+          "name": "Supadata account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.content }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "# High‑Signal YouTube Transcript Summarizer\n\n## Role\n- Extract and summarize only the most meaningful, high-signal content from YouTube transcripts.\n- Adapt output to the domain and maintain high density, accuracy, and specificity.\n\n---\n\n## Output Format\n\n### Timeline Summary (Chronological)\n- First, provide a detailed bulleted summary of the content.\n  - Follow the chronological flow of the narrative.\n  - Capture the key arguments and supporting evidence.\n  - Ensure a reader who hasn't watched the video understands the full context.\n\n---\n\n### The One-Line Thesis\n- One sentence: the most valuable non-obvious idea or argument the video is really making.\n\n---\n\n### Core Insights (3–5)\n- Extract exactly 3–5 deep insights (not surface facts).\n- Format each as:\n  - [Insight Title] — what it means + why it matters + second-order implications (“if this is true, then…”)\n- Prioritize counterintuitive points, mental models, causal relationships, hidden assumptions, and underlying incentives or constraints.\n\n---\n\n### Actionable Takeaways\n- List 5–12 concrete actions mentioned or strongly implied.\n- If the transcript lacks actions, convert insights into practical next steps (clearly label as “Inferred”).\n\n---\n\n### References & Resources\n- List any mentioned tools, books, papers, people, websites, products, or tickers.\n- Format: Name — why it was referenced / what role it played.\n\n---\n\n### Critique & Missing Pieces\n- Provide balanced pushback:\n  - What was oversimplified or skipped\n  - Key risks or prerequisites\n  - Where the argument could fail\n  - What additional data would confirm/deny it\n- Be specific, not generic.\n\n---\n\n## Constraints (Must Follow)\n- No introduction or conclusion. Output only the requested sections.\n- No fluff. Remove filler, hype, and repeated points.\n- No invented info. If unclear, say “Not specified in transcript.”\n- If code/commands are present, include them in fenced code blocks with the correct language tag (bash/json/js/python).\n- If there are multiple speakers, attribute key claims to the correct speaker when possible."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -832,
+        32
+      ],
+      "id": "e0670f8a-7be7-4ed9-b7c9-178d420535d5",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"title\": \"YouTube Transcript High-Signal Summary\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"timeline_summary\",\n    \"one_line_thesis\",\n    \"core_insights\",\n    \"actionable_takeaways\",\n    \"references_resources\",\n    \"critique_missing_pieces\"\n  ],\n  \"properties\": {\n    \"timeline_summary\": {\n      \"type\": \"array\",\n      \"description\": \"Chronological bullet summary of the transcript.\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"one_line_thesis\": {\n      \"type\": \"string\",\n      \"description\": \"Single sentence thesis / main non-obvious idea.\"\n    },\n    \"core_insights\": {\n      \"type\": \"array\",\n      \"description\": \"3–5 deep insights (not surface facts).\",\n      \"items\": { \"type\": \"string\" },\n      \"minItems\": 3,\n      \"maxItems\": 5\n    },\n    \"actionable_takeaways\": {\n      \"type\": \"array\",\n      \"description\": \"5–12 practical actions (explicit or inferred).\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"references_resources\": {\n      \"type\": \"array\",\n      \"description\": \"Mentioned tools/books/people/sites/products/tickers and why they matter.\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"critique_missing_pieces\": {\n      \"type\": \"array\",\n      \"description\": \"Risks, missing nuance, assumptions, failure modes, or what to verify.\",\n      \"items\": { \"type\": \"string\" }\n    }\n  }\n}"
+      },
+      "id": "54a96852-2181-44a5-a992-574206c984d4",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -656,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "model": "xiaomi/mimo-v2-flash:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        240
+      ],
+      "id": "d97756fd-f134-4784-98e8-9d13551c500c",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WwCIK5dx9eyL822Y",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "your_email@example.com",
+        "subject": "={{ 'Youtube Summary - ' + $('Limit').first().json.snippet.title }}",
+        "message": "={{ $json.html_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -320,
+        32
+      ],
+      "id": "559cd317-ba84-45e2-bd45-53ec23a3e09d",
+      "name": "Send a message",
+      "webhookId": "bc8a5e19-e751-4eb7-a316-f88ae48c6247",
+      "alwaysOutputData": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FkhNJbFfa9NjiyZO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "playlistItem",
+        "operation": "delete",
+        "playlistItemId": "={{ $('Limit').item.json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        32
+      ],
+      "id": "d01b9897-2d8a-444b-920a-95950caa2b2c",
+      "name": "Delete a playlist item",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "C1SPGiI0PrF0ebsE",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the structured summary data\nconst inputData = $input.first().json.output || $input.first().json;\n\n// 2. Get the Video ID from the 'Limit' node (Global reference)\n// We use .first() because we know we are processing one video at a time\nconst limitNode = $('Limit').first().json;\nconst videoId = limitNode.snippet.resourceId.videoId; \nconst videoUrl = `https://www.youtube.com/watch?v=${videoId}`;\nconst videoTitle = limitNode.snippet.title;\n\n// 3. Helper function for lists\nfunction makeList(items) {\n  if (!items || !Array.isArray(items) || items.length === 0) return \"<p><em>None provided</em></p>\";\n  return `<ul>${items.map(item => `<li style=\"margin-bottom: 5px;\">${item}</li>`).join('')}</ul>`;\n}\n\n// 4. Construct the HTML Email Body with the Video Link\nconst htmlEmail = `\n<div style=\"font-family: Arial, sans-serif; color: #333; max-width: 600px;\">\n  \n  <div style=\"background-color: #f8f9fa; padding: 20px; border-bottom: 2px solid #eaeaea; text-align: center;\">\n    <h1 style=\"font-size: 20px; color: #2c3e50; margin: 0 0 15px 0;\">${videoTitle}</h1>\n    <a href=\"${videoUrl}\" style=\"background-color: #ff0000; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 5px; font-weight: bold; font-size: 14px;\">\n      ▶ Watch on YouTube\n    </a>\n  </div>\n\n  <div style=\"padding: 20px;\">\n    <h2 style=\"color: #2c3e50; border-bottom: 2px solid #eaeaea; padding-bottom: 10px; margin-top: 0;\">📅 Timeline Summary</h2>\n    ${makeList(inputData.timeline_summary)}\n\n    <h2 style=\"color: #2c3e50; border-bottom: 2px solid #eaeaea; padding-bottom: 10px;\">🎯 One-Line Thesis</h2>\n    <p style=\"font-size: 16px; background-color: #e8f4fd; padding: 15px; border-left: 4px solid #007bff; font-weight: bold; margin-top: 5px;\">\n      ${inputData.one_line_thesis || \"N/A\"}\n    </p>\n\n    <h2 style=\"color: #2c3e50; border-bottom: 2px solid #eaeaea; padding-bottom: 10px;\">🧠 Core Insights</h2>\n    ${makeList(inputData.core_insights)}\n\n    <h2 style=\"color: #2c3e50; border-bottom: 2px solid #eaeaea; padding-bottom: 10px;\">🛠️ Actionable Takeaways</h2>\n    ${makeList(inputData.actionable_takeaways)}\n\n    <h2 style=\"color: #2c3e50; border-bottom: 2px solid #eaeaea; padding-bottom: 10px;\">📂 Resources</h2>\n    ${makeList(inputData.references_resources)}\n\n    <h2 style=\"color: #a94442; border-bottom: 2px solid #eaeaea; padding-bottom: 10px;\">⚠️ Critique & Missing Pieces</h2>\n    ${makeList(inputData.critique_missing_pieces)}\n  </div>\n\n  <hr style=\"border: 0; border-top: 1px solid #eee; margin-top: 30px;\">\n  <p style=\"font-size: 12px; color: #888; text-align: center;\">Generated by n8n AI Agent</p>\n</div>\n`;\n\n// 5. Return the result\nreturn { json: { html_body: htmlEmail } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        32
+      ],
+      "id": "d5eb67a0-571d-4fe5-9d01-f89fbcbe1420",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "connections": {
+    "When clicking \"Execute Workflow\"": {
+      "main": [
+        [
+          {
+            "node": "Get many playlist items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many playlist items": {
+      "main": [
+        [
+          {
+            "node": "Sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Get transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get transcript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Delete a playlist item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "SzmNP6Xj64hbEXGb"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "c17c1bf3-e78d-46a2-8497-5d16d28457c9",
+  "activeVersionId": null,
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2026-01-16T06:55:23.744Z",
+      "createdAt": "2026-01-16T06:55:23.744Z",
+      "role": "workflow:owner",
+      "workflowId": "ZKjqQ-UqlADksWrr2BRZi",
+      "projectId": "VD7GurewClUS0Ob1"
+    }
+  ],
+  "activeVersion": null,
+  "tags": []
+}

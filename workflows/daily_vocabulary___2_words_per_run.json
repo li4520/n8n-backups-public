@@ -1,0 +1,1933 @@
+{
+  "updatedAt": "2026-01-21T04:09:13.224Z",
+  "createdAt": "2026-01-05T19:59:36.954Z",
+  "id": "JEaLIWYcyUvz2BPK",
+  "name": "Daily Vocabulary - 2 words per run",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.documentId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.sheetId }}",
+          "mode": "id"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "used_at"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -944,
+        224
+      ],
+      "id": "18f2ebc8-3240-458a-a13c-0f7a75ba4f4c",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zgyOGJY7Oqap1EyU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Select 2 distinct words randomly\nconst items = $input.all();\n\n// Safety check: if less than 2 items, return what we have\nif (items.length < 2) return items;\n\n// 1. First random index\nconst index1 = Math.floor(Math.random() * items.length);\n\n// 2. Second random index\nlet index2 = Math.floor(Math.random() * items.length);\n\n// 3. Make sure they are different\nwhile (index1 === index2) {\n  index2 = Math.floor(Math.random() * items.length);\n}\n\nreturn [items[index1], items[index2]];"
+      },
+      "id": "0474cef4-91dc-4b4b-825e-b0addce336bb",
+      "name": "Randomly Select 2 Words",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check_trans",
+              "leftValue": "={{ $json.translation_th }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "check_ex1",
+              "leftValue": "={{ $json.example1_en }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c2091da0-bfbd-4c7c-9453-64392b6c6346",
+              "leftValue": "={{ $json.example2_en }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "db497fa5-c882-48d6-b888-84d4353e298a",
+              "leftValue": "={{ $json.example1_th }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "07813f7d-fb1a-4734-a7f1-94f6e0f35c71",
+              "leftValue": "={{ $json.example2_th }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b74d8cf5-d2d0-40b6-83f8-c261c9616682",
+              "leftValue": "={{ $json.enriched_at }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -272,
+        128
+      ],
+      "id": "69298240-c7ed-467d-8638-d664682e9c24",
+      "name": "If Data Missing?",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.word_en }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a language learning assistant. Translate the English word to Thai. Generate 2 clear, simple example sentences in English. Translate those sentences to Thai."
+        }
+      },
+      "id": "a66b595b-f3e7-4c06-a627-ddda8689db4e",
+      "name": "Generate Word Data",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -48,
+        0
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"translation_th\": { \"type\": \"string\" },\n\t\t\"example1_en\": { \"type\": \"string\" },\n\t\t\"example2_en\": { \"type\": \"string\" },\n      \t\"word_en\": { \"type\": \"string\" },\n        \"example1_th\": { \"type\": \"string\" },\n        \"example2_th\": { \"type\": \"string\" }\n\t}\n}"
+      },
+      "id": "ac6e287b-510b-4395-9a2e-e437acf641a3",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "row",
+              "name": "row_number",
+              "value": "={{ $('Randomly Select 2 Words').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "trans",
+              "name": "translation_th",
+              "value": "={{ $json.output.translation_th }}",
+              "type": "string"
+            },
+            {
+              "id": "ex1",
+              "name": "example1_en",
+              "value": "={{ $json.output.example1_en }}",
+              "type": "string"
+            },
+            {
+              "id": "ex2",
+              "name": "example2_en",
+              "value": "={{ $json.output.example2_en }}",
+              "type": "string"
+            },
+            {
+              "id": "enrich_date",
+              "name": "enriched_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "word",
+              "name": "word_en",
+              "value": "={{ $json.output.word_en }}",
+              "type": "string"
+            },
+            {
+              "id": "ex1th",
+              "name": "example1_th",
+              "value": "={{ $json.output.example1_th }}",
+              "type": "string"
+            },
+            {
+              "id": "ex2th",
+              "name": "example2_th",
+              "value": "={{ $json.output.example2_th }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ef6f6f6a-e82c-4009-8da1-a8d3d1c9daf7",
+      "name": "Prepare Update Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        304,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        224
+      ],
+      "id": "b67a49ce-4e3d-45e9-8c11-e955c8437249",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "n9kRjnxgDuBwrl8s",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Get row(s)').item.json.documentId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Get row(s)').item.json.sheetId }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "translation_th": "={{ $json.output.translation_th }}",
+            "example1_en": "={{ $json.output.example1_en }}",
+            "example2_en": "={{ $json.output.example2_en }}",
+            "example1_th": "={{ $json.output.example1_th }}",
+            "example2_th": "={{ $json.output.example2_th }}",
+            "enriched_at": "={{ $json.enriched_at }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "word_en",
+              "displayName": "word_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "part_of_speech",
+              "displayName": "part_of_speech",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "translation_th",
+              "displayName": "translation_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "example1_en",
+              "displayName": "example1_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "example2_en",
+              "displayName": "example2_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "example1_th",
+              "displayName": "example1_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "example2_th",
+              "displayName": "example2_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enriched_at",
+              "displayName": "enriched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "used_at",
+              "displayName": "used_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fee2fc69-2d5e-4a1c-b49e-e7e538d9941a",
+      "name": "Enrich Sheet Row with AI Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        528,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zgyOGJY7Oqap1EyU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "5c97402c-7f59-411c-986d-8632ca4645c0",
+      "name": "Merge Streams",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        752,
+        128
+      ],
+      "executeOnce": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/broadcast",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{\n{\n  \"messages\": [\n    {\n      \"type\": \"text\",\n      \"text\": $json.message\n    }\n  ]\n}\n}}",
+        "options": {}
+      },
+      "id": "3276d735-4931-4b24-92b5-8bb1f1238732",
+      "name": "Send to LINE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1200,
+        128
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "eED49hW84ZD4cfsc",
+          "name": "Line Message - Oxford 3000"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check_error",
+              "leftValue": "={{ $json.error.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e555a52b-cf0c-439d-aefb-16aa472eb89a",
+      "name": "Check LINE Send Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1424,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Failed to send message: {{ $json.error.message }}"
+      },
+      "id": "28d514a2-4c99-4b9b-988c-012c94c8445b",
+      "name": "Stop on Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Get row(s)').item.json.documentId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Get row(s)').item.json.sheetId }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Prepare Message').item.json.row_number }}",
+            "used_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "word_en",
+              "displayName": "word_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "part_of_speech",
+              "displayName": "part_of_speech",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "translation_th",
+              "displayName": "translation_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "example1_en",
+              "displayName": "example1_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "example2_en",
+              "displayName": "example2_en",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "example1_th",
+              "displayName": "example1_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "example2_th",
+              "displayName": "example2_th",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "enriched_at",
+              "displayName": "enriched_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "used_at",
+              "displayName": "used_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "69b91d71-1d59-4d52-a387-a95a58639914",
+      "name": "Update used_at field",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1648,
+        224
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zgyOGJY7Oqap1EyU",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "rows_exist",
+              "leftValue": "={{ $items().length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cd891609-288e-42a6-a6a6-e59a006d2025",
+      "name": "Check if Rows Exist",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -720,
+        224
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/broadcast",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "{\"messages\": [{\"type\": \"text\", \"text\": \"⚠️ Daily Vocab Alert\\n\\nNo unused words found in the sheet.\"}]}",
+        "options": {}
+      },
+      "id": "ddc5b446-e76f-4165-852d-628f585824f0",
+      "name": "Send No Rows Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -496,
+        320
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "eED49hW84ZD4cfsc",
+          "name": "Line Message - Oxford 3000"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1360,
+        224
+      ],
+      "id": "72331076-bb0a-44eb-ac1e-2f1b376d0ba8",
+      "name": "Trigger at Noon"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Grab the original source data (where 'word_en' definitely exists)\nconst sourceItems = $('Randomly Select 2 Words').all();\n\nreturn $input.all().map(item => {\n  const currentData = item.json;\n\n  // 2. Find the matching original item by row_number\n  const originalItem = sourceItems.find(i => i.json.row_number === currentData.row_number);\n  \n  // 3. Use the original word_en (fallback to currentData if somehow missing)\n  const word_en = originalItem ? originalItem.json.word_en : currentData.word_en;\n\n  const link = `https://translate.google.com/?sl=en&tl=th&text=${encodeURIComponent(word_en)}%0A&op=translate`;\n\n  const msg = `📚 Daily Vocab\n\nEnglish: ${word_en}\nThai: ${currentData.translation_th}\n\nExample 1:\n${currentData.example1_en}\n${currentData.example1_th}\n\nExample 2:\n${currentData.example2_en}\n${currentData.example2_th}\n\n🔗 ${link}`;\n\n  return {\n    json: {\n      message: msg,\n      row_number: currentData.row_number\n    }\n  };\n});"
+      },
+      "id": "0081243b-a632-4c50-94cb-1fb01e476263",
+      "name": "Prepare Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "your_datatable_id",
+          "mode": "list",
+          "cachedResultName": "workflow_variables",
+          "cachedResultUrl": "/projects/VD7GurewClUS0Ob1/datatables/your_datatable_id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "1"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1152,
+        224
+      ],
+      "id": "30a9e0b5-ce08-44e1-b40e-8ed80b70d3f8",
+      "name": "Get row(s)"
+    }
+  ],
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Check if Rows Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Rows Exist": {
+      "main": [
+        [
+          {
+            "node": "Randomly Select 2 Words",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send No Rows Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Randomly Select 2 Words": {
+      "main": [
+        [
+          {
+            "node": "If Data Missing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Data Missing?": {
+      "main": [
+        [
+          {
+            "node": "Generate Word Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Streams",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Generate Word Data",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Word Data",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Word Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Update Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Update Data": {
+      "main": [
+        [
+          {
+            "node": "Enrich Sheet Row with AI Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Sheet Row with AI Data": {
+      "main": [
+        [
+          {
+            "node": "Merge Streams",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Streams": {
+      "main": [
+        [
+          {
+            "node": "Prepare Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to LINE": {
+      "main": [
+        [
+          {
+            "node": "Check LINE Send Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check LINE Send Success": {
+      "main": [
+        [
+          {
+            "node": "Stop on Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update used_at field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger at Noon": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Message": {
+      "main": [
+        [
+          {
+            "node": "Send to LINE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "SzmNP6Xj64hbEXGb"
+  },
+  "staticData": {
+    "node:Trigger at Noon": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": null,
+  "pinData": {},
+  "versionId": "3c0ad072-26fa-43ca-8b95-a70338420f65",
+  "activeVersionId": "3c0ad072-26fa-43ca-8b95-a70338420f65",
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-01-05T19:59:36.959Z",
+      "createdAt": "2026-01-05T19:59:36.959Z",
+      "role": "workflow:owner",
+      "workflowId": "JEaLIWYcyUvz2BPK",
+      "projectId": "VD7GurewClUS0Ob1"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-21T04:08:33.000Z",
+    "createdAt": "2026-01-21T04:08:31.260Z",
+    "versionId": "3c0ad072-26fa-43ca-8b95-a70338420f65",
+    "workflowId": "JEaLIWYcyUvz2BPK",
+    "nodes": [
+      {
+        "parameters": {
+          "documentId": {
+            "__rl": true,
+            "value": "={{ $json.documentId }}",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "={{ $json.sheetId }}",
+            "mode": "id"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "used_at"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          -944,
+          224
+        ],
+        "id": "18f2ebc8-3240-458a-a13c-0f7a75ba4f4c",
+        "name": "Get row(s) in sheet",
+        "alwaysOutputData": true,
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "zgyOGJY7Oqap1EyU",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// Select 2 distinct words randomly\nconst items = $input.all();\n\n// Safety check: if less than 2 items, return what we have\nif (items.length < 2) return items;\n\n// 1. First random index\nconst index1 = Math.floor(Math.random() * items.length);\n\n// 2. Second random index\nlet index2 = Math.floor(Math.random() * items.length);\n\n// 3. Make sure they are different\nwhile (index1 === index2) {\n  index2 = Math.floor(Math.random() * items.length);\n}\n\nreturn [items[index1], items[index2]];"
+        },
+        "id": "0474cef4-91dc-4b4b-825e-b0addce336bb",
+        "name": "Randomly Select 2 Words",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -496,
+          128
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "check_trans",
+                "leftValue": "={{ $json.translation_th }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "check_ex1",
+                "leftValue": "={{ $json.example1_en }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "c2091da0-bfbd-4c7c-9453-64392b6c6346",
+                "leftValue": "={{ $json.example2_en }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "db497fa5-c882-48d6-b888-84d4353e298a",
+                "leftValue": "={{ $json.example1_th }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "07813f7d-fb1a-4734-a7f1-94f6e0f35c71",
+                "leftValue": "={{ $json.example2_th }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              },
+              {
+                "id": "b74d8cf5-d2d0-40b6-83f8-c261c9616682",
+                "leftValue": "={{ $json.enriched_at }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "or"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          -272,
+          128
+        ],
+        "id": "69298240-c7ed-467d-8638-d664682e9c24",
+        "name": "If Data Missing?",
+        "alwaysOutputData": false
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "={{ $json.word_en }}",
+          "hasOutputParser": true,
+          "options": {
+            "systemMessage": "You are a language learning assistant. Translate the English word to Thai. Generate 2 clear, simple example sentences in English. Translate those sentences to Thai."
+          }
+        },
+        "id": "a66b595b-f3e7-4c06-a627-ddda8689db4e",
+        "name": "Generate Word Data",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 3.1,
+        "position": [
+          -48,
+          0
+        ],
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"translation_th\": { \"type\": \"string\" },\n\t\t\"example1_en\": { \"type\": \"string\" },\n\t\t\"example2_en\": { \"type\": \"string\" },\n      \t\"word_en\": { \"type\": \"string\" },\n        \"example1_th\": { \"type\": \"string\" },\n        \"example2_th\": { \"type\": \"string\" }\n\t}\n}"
+        },
+        "id": "ac6e287b-510b-4395-9a2e-e437acf641a3",
+        "name": "Structured Output Parser",
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          96,
+          224
+        ]
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "row",
+                "name": "row_number",
+                "value": "={{ $('Randomly Select 2 Words').item.json.row_number }}",
+                "type": "number"
+              },
+              {
+                "id": "trans",
+                "name": "translation_th",
+                "value": "={{ $json.output.translation_th }}",
+                "type": "string"
+              },
+              {
+                "id": "ex1",
+                "name": "example1_en",
+                "value": "={{ $json.output.example1_en }}",
+                "type": "string"
+              },
+              {
+                "id": "ex2",
+                "name": "example2_en",
+                "value": "={{ $json.output.example2_en }}",
+                "type": "string"
+              },
+              {
+                "id": "enrich_date",
+                "name": "enriched_at",
+                "value": "={{ $now.toISO() }}",
+                "type": "string"
+              },
+              {
+                "id": "word",
+                "name": "word_en",
+                "value": "={{ $json.output.word_en }}",
+                "type": "string"
+              },
+              {
+                "id": "ex1th",
+                "name": "example1_th",
+                "value": "={{ $json.output.example1_th }}",
+                "type": "string"
+              },
+              {
+                "id": "ex2th",
+                "name": "example2_th",
+                "value": "={{ $json.output.example2_th }}",
+                "type": "string"
+              }
+            ]
+          },
+          "includeOtherFields": true,
+          "options": {}
+        },
+        "id": "ef6f6f6a-e82c-4009-8da1-a8d3d1c9daf7",
+        "name": "Prepare Update Data",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          304,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1,
+        "position": [
+          -48,
+          224
+        ],
+        "id": "b67a49ce-4e3d-45e9-8c11-e955c8437249",
+        "name": "Google Gemini Chat Model",
+        "credentials": {
+          "googlePalmApi": {
+            "id": "n9kRjnxgDuBwrl8s",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "={{ $('Get row(s)').item.json.documentId }}",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "={{ $('Get row(s)').item.json.sheetId }}",
+            "mode": "id"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $json.row_number }}",
+              "translation_th": "={{ $json.output.translation_th }}",
+              "example1_en": "={{ $json.output.example1_en }}",
+              "example2_en": "={{ $json.output.example2_en }}",
+              "example1_th": "={{ $json.output.example1_th }}",
+              "example2_th": "={{ $json.output.example2_th }}",
+              "enriched_at": "={{ $json.enriched_at }}"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "word_en",
+                "displayName": "word_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "part_of_speech",
+                "displayName": "part_of_speech",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "translation_th",
+                "displayName": "translation_th",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "example1_en",
+                "displayName": "example1_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "example2_en",
+                "displayName": "example2_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "example1_th",
+                "displayName": "example1_th",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "example2_th",
+                "displayName": "example2_th",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "enriched_at",
+                "displayName": "enriched_at",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "used_at",
+                "displayName": "used_at",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "fee2fc69-2d5e-4a1c-b49e-e7e538d9941a",
+        "name": "Enrich Sheet Row with AI Data",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          528,
+          0
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "zgyOGJY7Oqap1EyU",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {},
+        "id": "5c97402c-7f59-411c-986d-8632ca4645c0",
+        "name": "Merge Streams",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3,
+        "position": [
+          752,
+          128
+        ],
+        "executeOnce": false,
+        "alwaysOutputData": false
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.line.me/v2/bot/message/broadcast",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "contentType": "raw",
+          "rawContentType": "application/json",
+          "body": "={{\n{\n  \"messages\": [\n    {\n      \"type\": \"text\",\n      \"text\": $json.message\n    }\n  ]\n}\n}}",
+          "options": {}
+        },
+        "id": "3276d735-4931-4b24-92b5-8bb1f1238732",
+        "name": "Send to LINE",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          1200,
+          128
+        ],
+        "alwaysOutputData": true,
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "eED49hW84ZD4cfsc",
+            "name": "Line Message - Oxford 3000"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "check_error",
+                "leftValue": "={{ $json.error.message }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "exists",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "e555a52b-cf0c-439d-aefb-16aa472eb89a",
+        "name": "Check LINE Send Success",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          1424,
+          128
+        ]
+      },
+      {
+        "parameters": {
+          "errorMessage": "=Failed to send message: {{ $json.error.message }}"
+        },
+        "id": "28d514a2-4c99-4b9b-988c-012c94c8445b",
+        "name": "Stop on Error",
+        "type": "n8n-nodes-base.stopAndError",
+        "typeVersion": 1,
+        "position": [
+          1648,
+          32
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "={{ $('Get row(s)').item.json.documentId }}",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "={{ $('Get row(s)').item.json.sheetId }}",
+            "mode": "id"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $('Prepare Message').item.json.row_number }}",
+              "used_at": "={{ $now.toISO() }}"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "word_en",
+                "displayName": "word_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "part_of_speech",
+                "displayName": "part_of_speech",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "translation_th",
+                "displayName": "translation_th",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "example1_en",
+                "displayName": "example1_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "example2_en",
+                "displayName": "example2_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "example1_th",
+                "displayName": "example1_th",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "example2_th",
+                "displayName": "example2_th",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "enriched_at",
+                "displayName": "enriched_at",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "used_at",
+                "displayName": "used_at",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "69b91d71-1d59-4d52-a387-a95a58639914",
+        "name": "Update used_at field",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.7,
+        "position": [
+          1648,
+          224
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "zgyOGJY7Oqap1EyU",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "rows_exist",
+                "leftValue": "={{ $items().length > 0 }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "cd891609-288e-42a6-a6a6-e59a006d2025",
+        "name": "Check if Rows Exist",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          -720,
+          224
+        ],
+        "executeOnce": false
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.line.me/v2/bot/message/broadcast",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "contentType": "raw",
+          "rawContentType": "application/json",
+          "body": "{\"messages\": [{\"type\": \"text\", \"text\": \"⚠️ Daily Vocab Alert\\n\\nNo unused words found in the sheet.\"}]}",
+          "options": {}
+        },
+        "id": "ddc5b446-e76f-4165-852d-628f585824f0",
+        "name": "Send No Rows Alert",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          -496,
+          320
+        ],
+        "executeOnce": true,
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "eED49hW84ZD4cfsc",
+            "name": "Line Message - Oxford 3000"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "triggerAtHour": 12
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          -1360,
+          224
+        ],
+        "id": "72331076-bb0a-44eb-ac1e-2f1b376d0ba8",
+        "name": "Trigger at Noon"
+      },
+      {
+        "parameters": {
+          "jsCode": "// 1. Grab the original source data (where 'word_en' definitely exists)\nconst sourceItems = $('Randomly Select 2 Words').all();\n\nreturn $input.all().map(item => {\n  const currentData = item.json;\n\n  // 2. Find the matching original item by row_number\n  const originalItem = sourceItems.find(i => i.json.row_number === currentData.row_number);\n  \n  // 3. Use the original word_en (fallback to currentData if somehow missing)\n  const word_en = originalItem ? originalItem.json.word_en : currentData.word_en;\n\n  const link = `https://translate.google.com/?sl=en&tl=th&text=${encodeURIComponent(word_en)}%0A&op=translate`;\n\n  const msg = `📚 Daily Vocab\n\nEnglish: ${word_en}\nThai: ${currentData.translation_th}\n\nExample 1:\n${currentData.example1_en}\n${currentData.example1_th}\n\nExample 2:\n${currentData.example2_en}\n${currentData.example2_th}\n\n🔗 ${link}`;\n\n  return {\n    json: {\n      message: msg,\n      row_number: currentData.row_number\n    }\n  };\n});"
+        },
+        "id": "0081243b-a632-4c50-94cb-1fb01e476263",
+        "name": "Prepare Message",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          976,
+          128
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "value": "3qTBBB315qo0unVI",
+            "mode": "list",
+            "cachedResultName": "workflow_variables",
+            "cachedResultUrl": "/projects/VD7GurewClUS0Ob1/datatables/3qTBBB315qo0unVI"
+          },
+          "matchType": "allConditions",
+          "filters": {
+            "conditions": [
+              {
+                "keyValue": "1"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          -1152,
+          224
+        ],
+        "id": "30a9e0b5-ce08-44e1-b40e-8ed80b70d3f8",
+        "name": "Get row(s)"
+      }
+    ],
+    "connections": {
+      "Get row(s) in sheet": {
+        "main": [
+          [
+            {
+              "node": "Check if Rows Exist",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check if Rows Exist": {
+        "main": [
+          [
+            {
+              "node": "Randomly Select 2 Words",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Send No Rows Alert",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Randomly Select 2 Words": {
+        "main": [
+          [
+            {
+              "node": "If Data Missing?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "If Data Missing?": {
+        "main": [
+          [
+            {
+              "node": "Generate Word Data",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Merge Streams",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "Generate Word Data",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Gemini Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Generate Word Data",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Word Data": {
+        "main": [
+          [
+            {
+              "node": "Prepare Update Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Update Data": {
+        "main": [
+          [
+            {
+              "node": "Enrich Sheet Row with AI Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Enrich Sheet Row with AI Data": {
+        "main": [
+          [
+            {
+              "node": "Merge Streams",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge Streams": {
+        "main": [
+          [
+            {
+              "node": "Prepare Message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send to LINE": {
+        "main": [
+          [
+            {
+              "node": "Check LINE Send Success",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check LINE Send Success": {
+        "main": [
+          [
+            {
+              "node": "Stop on Error",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Update used_at field",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Trigger at Noon": {
+        "main": [
+          [
+            {
+              "node": "Get row(s)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Message": {
+        "main": [
+          [
+            {
+              "node": "Send to LINE",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get row(s)": {
+        "main": [
+          [
+            {
+              "node": "Get row(s) in sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "li yang",
+    "name": "Version 3c0ad072",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

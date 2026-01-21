@@ -1,0 +1,226 @@
+{
+  "updatedAt": "2026-01-21T04:00:01.010Z",
+  "createdAt": "2026-01-07T18:41:57.947Z",
+  "id": "SzmNP6Xj64hbEXGb",
+  "name": "Global Error Alert (Gmail)",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -96
+      ],
+      "id": "32452569-5b8b-4ef6-ae9c-57721aa41649",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ \"🚨 Workflow Failure: \" + $('Error Trigger').first().json.workflow.name }}",
+        "message": "={{ \"<h3>Workflow Failed</h3><b>Workflow:</b> \" + $('Error Trigger').first().json.workflow.name + \"<br><b>Error:</b> \" + $('Error Trigger').first().json.execution.error.message + \"<br><b>Time:</b> \" + $now + \"<br><br><a href='\" + $('Error Trigger').first().json.execution.url + \"'>Open Execution Log</a>\" }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        -96
+      ],
+      "id": "88b443f9-bf0d-4444-abf2-754fdc90f488",
+      "name": "Send Alert via Gmail",
+      "webhookId": "54c3c98c-2838-413e-bbb0-95638c73e831",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FkhNJbFfa9NjiyZO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "your_datatable_id",
+          "mode": "list",
+          "cachedResultName": "workflow_variables",
+          "cachedResultUrl": "/projects/VD7GurewClUS0Ob1/datatables/your_datatable_id"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "4"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        16,
+        -96
+      ],
+      "id": "093191e2-b007-4647-9de9-349d597a8618",
+      "name": "Get row(s)"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert via Gmail": {
+      "main": [
+        []
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Send Alert via Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "518dcabe-e641-4527-9c59-09fe3442f25c",
+  "activeVersionId": "518dcabe-e641-4527-9c59-09fe3442f25c",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2026-01-07T18:41:57.949Z",
+      "createdAt": "2026-01-07T18:41:57.949Z",
+      "role": "workflow:owner",
+      "workflowId": "SzmNP6Xj64hbEXGb",
+      "projectId": "VD7GurewClUS0Ob1"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-21T04:00:02.000Z",
+    "createdAt": "2026-01-21T04:00:01.011Z",
+    "versionId": "518dcabe-e641-4527-9c59-09fe3442f25c",
+    "workflowId": "SzmNP6Xj64hbEXGb",
+    "nodes": [
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          -176,
+          -96
+        ],
+        "id": "32452569-5b8b-4ef6-ae9c-57721aa41649",
+        "name": "Error Trigger"
+      },
+      {
+        "parameters": {
+          "sendTo": "={{ $json.email }}",
+          "subject": "={{ \"🚨 Workflow Failure: \" + $('Error Trigger').first().json.workflow.name }}",
+          "message": "={{ \"<h3>Workflow Failed</h3><b>Workflow:</b> \" + $('Error Trigger').first().json.workflow.name + \"<br><b>Error:</b> \" + $('Error Trigger').first().json.execution.error.message + \"<br><b>Time:</b> \" + $now + \"<br><br><a href='\" + $('Error Trigger').first().json.execution.url + \"'>Open Execution Log</a>\" }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.gmail",
+        "typeVersion": 2.1,
+        "position": [
+          208,
+          -96
+        ],
+        "id": "88b443f9-bf0d-4444-abf2-754fdc90f488",
+        "name": "Send Alert via Gmail",
+        "webhookId": "54c3c98c-2838-413e-bbb0-95638c73e831",
+        "credentials": {
+          "gmailOAuth2": {
+            "id": "FkhNJbFfa9NjiyZO",
+            "name": "Gmail account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "value": "your_datatable_id",
+            "mode": "list",
+            "cachedResultName": "workflow_variables",
+            "cachedResultUrl": "/projects/VD7GurewClUS0Ob1/datatables/your_datatable_id"
+          },
+          "matchType": "allConditions",
+          "filters": {
+            "conditions": [
+              {
+                "keyValue": "4"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          16,
+          -96
+        ],
+        "id": "093191e2-b007-4647-9de9-349d597a8618",
+        "name": "Get row(s)"
+      }
+    ],
+    "connections": {
+      "Error Trigger": {
+        "main": [
+          [
+            {
+              "node": "Get row(s)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send Alert via Gmail": {
+        "main": [
+          []
+        ]
+      },
+      "Get row(s)": {
+        "main": [
+          [
+            {
+              "node": "Send Alert via Gmail",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "your_name",
+    "name": "Version 518dcabe",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

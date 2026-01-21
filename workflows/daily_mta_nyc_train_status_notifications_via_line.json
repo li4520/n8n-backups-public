@@ -1,0 +1,551 @@
+{
+  "updatedAt": "2026-01-21T03:58:40.842Z",
+  "createdAt": "2026-01-03T06:06:05.530Z",
+  "id": "CmyL8jjERD1Lv6SI",
+  "name": "Daily MTA NYC Train Status Notifications via LINE",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            },
+            {
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      },
+      "id": "396ba6dc-7577-47f8-89c9-b8c5e0658fa5",
+      "name": "Schedule: 9am & 7pm Daily",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        768,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Endpoints').first().json.mtaApiUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "f635b2bf-4dc7-42df-8a1d-e2e26ba96b2b",
+      "name": "Get MTA Train Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1184,
+        -32
+      ],
+      "notesInFlow": false,
+      "alwaysOutputData": false,
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "mtaApiUrl",
+              "value": "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "lineBroadcastUrl",
+              "value": "https://api.line.me/v2/bot/message/broadcast",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a776ba56-786c-4896-8094-98472f9061a8",
+      "name": "Endpoints",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e8d6d3b3-981c-4514-a194-c06aef4e6c40",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1376,
+        -32
+      ],
+      "id": "42bedadc-c8c0-4f41-8e18-ca69fb0ada8b",
+      "name": "MTA Request OK?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Endpoints').item.json.lineBroadcastUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{\n{\n  messages: [\n    {\n      type: \"text\",\n      text: $json.message\n    }\n  ]\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1824,
+        -32
+      ],
+      "id": "2a288345-ded5-4c52-a0ff-7cad3a6090f2",
+      "name": "Line Message - Success",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "6dCcUJiMb9V1Iugj",
+          "name": "Line Message - Chacha Daily"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Routes you care about\nconst routesOfInterest = ['7', 'E', 'R', 'N'];\n\n// Small helper: timestamp in New York time\nfunction formatTimestamp() {\n  const now = new Date();\n  return now.toLocaleString('en-US', {\n    timeZone: 'America/New_York',\n    weekday: 'short',\n    month: 'short',\n    day: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n    hour12: true,\n  });\n}\n\n// Get the feed from previous node\nconst feed = $input.first().json;\n\n// --- 1) Sanity check on feed structure -------------------------\nif (!feed || !Array.isArray(feed.entity)) {\n  const ts = formatTimestamp();\n\n  const message =\n    `🚨 MTA status check failed.\\n` +\n    `The feed format was not what I expected.\\n\\n` +\n    `Checked at ${ts}.`;\n\n  return [\n    {\n      json: {\n        message,\n        alerts: [],\n        meta: {\n          reason: 'invalid_feed_structure',\n          hasFeed: !!feed,\n          topLevelKeys: feed ? Object.keys(feed) : [],\n        },\n      },\n    },\n  ];\n}\n// ---------------------------------------------------------------\n\nconst entities = feed.entity || [];\n\n// Helper to pull English text safely\nfunction getEnText(block) {\n  if (!block || !Array.isArray(block.translation)) return '';\n  const t = block.translation.find(tr => tr.language === 'en');\n  return t ? (t.text || '') : '';\n}\n\nconst alerts = [];\n\nfor (const e of entities) {\n  if (!e || !e.alert) continue;\n  if (!e.id || !e.id.includes('alert')) continue; // only alert entities\n\n  const informed = e.alert.informed_entity || [];\n\n  // Which of our routes does this alert apply to?\n  const matchedRoutes = Array.from(\n    new Set(\n      informed\n        .map(ie => ie.route_id)\n        .filter(routeId => routesOfInterest.includes(routeId))\n    )\n  );\n\n  if (matchedRoutes.length === 0) continue; // not 7/E/R/N\n\n  const header = getEnText(e.alert.header_text);\n  const description = getEnText(e.alert.description_text);\n\n  alerts.push({\n    id: e.id,\n    routes: matchedRoutes,\n    header,\n    description,\n  });\n}\n\n// Timestamp for the “success” path\nconst ts = formatTimestamp();\n\n// Build final combined message\nlet message;\n\nif (alerts.length === 0) {\n  message =\n    `🚇 No service alerts for 7 / E / R / N. All good! 😊\\n\\n` +\n    `Checked at ${ts}.`;\n} else {\n  const lines = [\n    `🚇 Subway alerts for [7, E, R, N]`,\n    `Checked at ${ts}:`,\n  ];\n\n  alerts.forEach(a => {\n    const routesLabel = a.routes.join(',');\n    let block = `• [${routesLabel}] ${a.header}`.trim();\n\n    if (a.description) {\n      const descOneLine = a.description.replace(/\\s+/g, ' ').trim();\n      block += `\\n   ${descOneLine}`;\n    }\n\n    lines.push(block);\n  });\n\n  message = lines.join('\\n\\n');\n}\n\n// Single item out, easy for the LINE node\nreturn [\n  {\n    json: {\n      message,\n      alerts,\n      meta: {\n        reason: 'ok',\n        alertCount: alerts.length,\n      },\n    },\n  },\n];"
+      },
+      "id": "c5485d50-d0d5-40b3-8727-74d17c6b66cc",
+      "name": "Parse and Format Message - Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// If MTA request failed, we still want to send something useful to LINE\nconst now = new Date().toLocaleString('en-US', {\n  timeZone: 'America/New_York',\n  hour12: true,\n});\n\nconst message =\n  `⚠️ MTA feed unavailable at ${now} (NYC time).\\n` +\n  `Could not load service alerts for 7 / E / R / N.`;\n\nreturn [\n  {\n    json: {\n      message,\n      alerts: [],   // keep shape consistent with success branch\n    },\n  },\n];"
+      },
+      "id": "842718e2-bf86-48a1-8216-9624ad3375d6",
+      "name": "Parse and Format Message - Fail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Line Links:\n\nhttps://manager.line.biz/\nhttps://developers.line.biz/console/"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        -304
+      ],
+      "id": "f900565e-d070-44f1-906b-e259ef6a3096",
+      "name": "Sticky Note"
+    }
+  ],
+  "connections": {
+    "Schedule: 9am & 7pm Daily": {
+      "main": [
+        [
+          {
+            "node": "Endpoints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get MTA Train Status": {
+      "main": [
+        [
+          {
+            "node": "MTA Request OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Endpoints": {
+      "main": [
+        [
+          {
+            "node": "Get MTA Train Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MTA Request OK?": {
+      "main": [
+        [
+          {
+            "node": "Parse and Format Message - Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse and Format Message - Fail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Format Message - Success": {
+      "main": [
+        [
+          {
+            "node": "Line Message - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Format Message - Fail": {
+      "main": [
+        [
+          {
+            "node": "Line Message - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "SzmNP6Xj64hbEXGb"
+  },
+  "staticData": {
+    "node:Schedule: 9am & 7pm Daily": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": null,
+  "pinData": {},
+  "versionId": "2ed04b87-6fde-414e-a625-59d0526aca2a",
+  "activeVersionId": "2ed04b87-6fde-414e-a625-59d0526aca2a",
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-01-03T06:06:05.533Z",
+      "createdAt": "2026-01-03T06:06:05.533Z",
+      "role": "workflow:owner",
+      "workflowId": "CmyL8jjERD1Lv6SI",
+      "projectId": "VD7GurewClUS0Ob1"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-21T03:58:43.000Z",
+    "createdAt": "2026-01-21T03:58:40.843Z",
+    "versionId": "2ed04b87-6fde-414e-a625-59d0526aca2a",
+    "workflowId": "CmyL8jjERD1Lv6SI",
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "triggerAtHour": 9
+              },
+              {
+                "triggerAtHour": 19
+              }
+            ]
+          }
+        },
+        "id": "396ba6dc-7577-47f8-89c9-b8c5e0658fa5",
+        "name": "Schedule: 9am & 7pm Daily",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.3,
+        "position": [
+          768,
+          -32
+        ]
+      },
+      {
+        "parameters": {
+          "url": "={{ $('Endpoints').first().json.mtaApiUrl }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "id": "f635b2bf-4dc7-42df-8a1d-e2e26ba96b2b",
+        "name": "Get MTA Train Status",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          1184,
+          -32
+        ],
+        "notesInFlow": false,
+        "alwaysOutputData": false,
+        "retryOnFail": true,
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "id-1",
+                "name": "mtaApiUrl",
+                "value": "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json",
+                "type": "string"
+              },
+              {
+                "id": "id-2",
+                "name": "lineBroadcastUrl",
+                "value": "https://api.line.me/v2/bot/message/broadcast",
+                "type": "string"
+              }
+            ]
+          },
+          "includeOtherFields": true,
+          "options": {}
+        },
+        "id": "a776ba56-786c-4896-8094-98472f9061a8",
+        "name": "Endpoints",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          960,
+          -32
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "e8d6d3b3-981c-4514-a194-c06aef4e6c40",
+                "leftValue": "={{ $json.error }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          1376,
+          -32
+        ],
+        "id": "42bedadc-c8c0-4f41-8e18-ca69fb0ada8b",
+        "name": "MTA Request OK?"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $('Endpoints').item.json.lineBroadcastUrl }}",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "contentType": "raw",
+          "rawContentType": "application/json",
+          "body": "={{\n{\n  messages: [\n    {\n      type: \"text\",\n      text: $json.message\n    }\n  ]\n}\n}}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.3,
+        "position": [
+          1824,
+          -32
+        ],
+        "id": "2a288345-ded5-4c52-a0ff-7cad3a6090f2",
+        "name": "Line Message - Success",
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "6dCcUJiMb9V1Iugj",
+            "name": "Line Message - Chacha Daily"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// Routes you care about\nconst routesOfInterest = ['7', 'E', 'R', 'N'];\n\n// Small helper: timestamp in New York time\nfunction formatTimestamp() {\n  const now = new Date();\n  return now.toLocaleString('en-US', {\n    timeZone: 'America/New_York',\n    weekday: 'short',\n    month: 'short',\n    day: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n    hour12: true,\n  });\n}\n\n// Get the feed from previous node\nconst feed = $input.first().json;\n\n// --- 1) Sanity check on feed structure -------------------------\nif (!feed || !Array.isArray(feed.entity)) {\n  const ts = formatTimestamp();\n\n  const message =\n    `🚨 MTA status check failed.\\n` +\n    `The feed format was not what I expected.\\n\\n` +\n    `Checked at ${ts}.`;\n\n  return [\n    {\n      json: {\n        message,\n        alerts: [],\n        meta: {\n          reason: 'invalid_feed_structure',\n          hasFeed: !!feed,\n          topLevelKeys: feed ? Object.keys(feed) : [],\n        },\n      },\n    },\n  ];\n}\n// ---------------------------------------------------------------\n\nconst entities = feed.entity || [];\n\n// Helper to pull English text safely\nfunction getEnText(block) {\n  if (!block || !Array.isArray(block.translation)) return '';\n  const t = block.translation.find(tr => tr.language === 'en');\n  return t ? (t.text || '') : '';\n}\n\nconst alerts = [];\n\nfor (const e of entities) {\n  if (!e || !e.alert) continue;\n  if (!e.id || !e.id.includes('alert')) continue; // only alert entities\n\n  const informed = e.alert.informed_entity || [];\n\n  // Which of our routes does this alert apply to?\n  const matchedRoutes = Array.from(\n    new Set(\n      informed\n        .map(ie => ie.route_id)\n        .filter(routeId => routesOfInterest.includes(routeId))\n    )\n  );\n\n  if (matchedRoutes.length === 0) continue; // not 7/E/R/N\n\n  const header = getEnText(e.alert.header_text);\n  const description = getEnText(e.alert.description_text);\n\n  alerts.push({\n    id: e.id,\n    routes: matchedRoutes,\n    header,\n    description,\n  });\n}\n\n// Timestamp for the “success” path\nconst ts = formatTimestamp();\n\n// Build final combined message\nlet message;\n\nif (alerts.length === 0) {\n  message =\n    `🚇 No service alerts for 7 / E / R / N. All good! 😊\\n\\n` +\n    `Checked at ${ts}.`;\n} else {\n  const lines = [\n    `🚇 Subway alerts for [7, E, R, N]`,\n    `Checked at ${ts}:`,\n  ];\n\n  alerts.forEach(a => {\n    const routesLabel = a.routes.join(',');\n    let block = `• [${routesLabel}] ${a.header}`.trim();\n\n    if (a.description) {\n      const descOneLine = a.description.replace(/\\s+/g, ' ').trim();\n      block += `\\n   ${descOneLine}`;\n    }\n\n    lines.push(block);\n  });\n\n  message = lines.join('\\n\\n');\n}\n\n// Single item out, easy for the LINE node\nreturn [\n  {\n    json: {\n      message,\n      alerts,\n      meta: {\n        reason: 'ok',\n        alertCount: alerts.length,\n      },\n    },\n  },\n];"
+        },
+        "id": "c5485d50-d0d5-40b3-8727-74d17c6b66cc",
+        "name": "Parse and Format Message - Success",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1584,
+          -144
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "// If MTA request failed, we still want to send something useful to LINE\nconst now = new Date().toLocaleString('en-US', {\n  timeZone: 'America/New_York',\n  hour12: true,\n});\n\nconst message =\n  `⚠️ MTA feed unavailable at ${now} (NYC time).\\n` +\n  `Could not load service alerts for 7 / E / R / N.`;\n\nreturn [\n  {\n    json: {\n      message,\n      alerts: [],   // keep shape consistent with success branch\n    },\n  },\n];"
+        },
+        "id": "842718e2-bf86-48a1-8216-9624ad3375d6",
+        "name": "Parse and Format Message - Fail",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1584,
+          80
+        ]
+      },
+      {
+        "parameters": {
+          "content": "Line Links:\n\nhttps://manager.line.biz/\nhttps://developers.line.biz/console/"
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          512,
+          -304
+        ],
+        "id": "f900565e-d070-44f1-906b-e259ef6a3096",
+        "name": "Sticky Note"
+      }
+    ],
+    "connections": {
+      "Schedule: 9am & 7pm Daily": {
+        "main": [
+          [
+            {
+              "node": "Endpoints",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get MTA Train Status": {
+        "main": [
+          [
+            {
+              "node": "MTA Request OK?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Endpoints": {
+        "main": [
+          [
+            {
+              "node": "Get MTA Train Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "MTA Request OK?": {
+        "main": [
+          [
+            {
+              "node": "Parse and Format Message - Success",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Parse and Format Message - Fail",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse and Format Message - Success": {
+        "main": [
+          [
+            {
+              "node": "Line Message - Success",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Parse and Format Message - Fail": {
+        "main": [
+          [
+            {
+              "node": "Line Message - Success",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "your_name",
+    "name": "Version 2ed04b87",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}
